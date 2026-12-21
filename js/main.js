@@ -7,10 +7,6 @@ if (formLogin) {
   });
 }
 
-
-
-
-
  /* ===== Carousel hero (landing page) ===== */
 const indikator = document.getElementById("indikator");
 
