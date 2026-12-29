@@ -5,10 +5,11 @@ const modal = document.getElementById("modal");
 const form = document.getElementById("form-distribusi");
 const fBarang = document.getElementById("f-barang");
 
-// urutan status dan teks tombol untuk memajukannya
+// Urutan status berjenjang dan label tombol aksi selanjutnya
 const urutan = ["Diproses", "Dikirim", "Selesai"];
 const teksTombol = { Diproses: "Kirim", Dikirim: "Selesaikan" };
 
+// [FUNGSI UTAMA] Menyaring data distribusi, merender tabel, dan menghitung kartu ringkasan status
 function tampilkan() {
   const kata = cari.value.toLowerCase();
   const st = filterStatus.value;
@@ -21,9 +22,13 @@ function tampilkan() {
   });
 
   tbody.innerHTML = hasil.map(function (d) {
-    const tombol = teksTombol[d.status]
-      ? '<button class="btn-kecil" onclick="majukanStatus(\'' + d.no + '\')">' + teksTombol[d.status] + "</button>"
+    // Tombol untuk memajukan status (hanya muncul jika belum "Selesai")
+    const tombolStatus = teksTombol[d.status]
+      ? '<button class="btn-kecil" onclick="majukanStatus(\'' + d.no + '\')">' + teksTombol[d.status] + "</button> "
       : "";
+    // Tombol hapus selalu muncul agar riwayat pengiriman bisa dihapus
+    const tombolHapus = '<button class="btn-kecil btn-bahaya" onclick="hapusPengiriman(\'' + d.no + '\')">Hapus</button>';
+
     return "<tr>" +
       "<td>" + d.no + "</td>" +
       "<td>" + d.nama + "</td>" +
@@ -32,7 +37,7 @@ function tampilkan() {
       "<td>" + d.kurir + "</td>" +
       "<td>" + d.tanggal + "</td>" +
       '<td><span class="badge badge-' + d.status.toLowerCase() + '">' + d.status + "</span></td>" +
-      "<td>" + tombol + "</td>" +
+      "<td>" + tombolStatus + tombolHapus + "</td>" +
     "</tr>";
   }).join("");
 
@@ -40,7 +45,7 @@ function tampilkan() {
     tbody.innerHTML = '<tr><td colspan="8" style="text-align:center">Pengiriman tidak ditemukan</td></tr>';
   }
 
-  // ringkasan
+  // Menghitung jumlah pengiriman berdasarkan masing-masing status
   function hitung(s) {
     return dataDistribusi.filter(function (d) { return d.status === s; }).length;
   }
@@ -52,11 +57,23 @@ function tampilkan() {
     "Menampilkan " + hasil.length + " dari " + dataDistribusi.length + " pengiriman";
 }
 
+// [LOGIKA STATUS] Memajukan status pengiriman (Diproses -> Dikirim -> Selesai) lalu simpan ke localStorage
 function majukanStatus(no) {
   const d = dataDistribusi.find(function (x) { return x.no === no; });
   const i = urutan.indexOf(d.status);
   if (i < urutan.length - 1) {
     d.status = urutan[i + 1];
+    simpanDistribusi();
+    tampilkan();
+  }
+}
+
+// [LOGIKA HAPUS] Menghapus data pengiriman berdasarkan nomor pengiriman
+function hapusPengiriman(no) {
+  if (!confirm("Hapus riwayat pengiriman " + no + "?")) return;
+  const idx = dataDistribusi.findIndex(function (x) { return x.no === no; });
+  if (idx !== -1) {
+    dataDistribusi.splice(idx, 1);
     simpanDistribusi();
     tampilkan();
   }
@@ -106,4 +123,5 @@ form.addEventListener("submit", function (e) {
 cari.addEventListener("input", tampilkan);
 filterStatus.addEventListener("change", tampilkan);
 
+// Jalankan pertama kali saat halaman dibuka
 tampilkan();
